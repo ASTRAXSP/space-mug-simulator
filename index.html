@@ -1,0 +1,529 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>宇宙ビールジョッキ 実機パーツ毛細管シミュレーター | ASTRAX SP</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background:#f4f6fb; color:#243047; font-family:'Helvetica Neue',Arial,'Hiragino Kaku Gothic ProN',sans-serif; min-height:100vh; }
+  header { background:linear-gradient(135deg,#eaf1ff,#dde9fb); border-bottom:1px solid #c9d6ee; padding:20px 30px; }
+  header h1 { font-size:22px; font-weight:700; color:#2a5cb8; letter-spacing:.05em; }
+  header p { font-size:12px; color:#5b6f95; margin-top:4px; }
+  .container { padding:30px; max-width:1300px; margin:0 auto; }
+  .grid2 { display:grid; grid-template-columns:1fr 1fr; gap:24px; }
+  .card { background:#ffffff; border:1px solid #dbe3f2; border-radius:12px; padding:22px; box-shadow:0 2px 10px rgba(40,70,140,0.05); }
+  .card h2 { font-size:13px; text-transform:uppercase; letter-spacing:.1em; color:#3a6ac0; margin-bottom:18px; font-weight:700; }
+  .section-tag { font-size:11px; font-weight:700; letter-spacing:.05em; margin-bottom:10px; padding:6px 10px; border-radius:6px; }
+  .section-tag.blue { color:#2a5cb8; background:#eaf1ff; border-left:3px solid #2a5cb8; }
+  .section-tag.orange { color:#b8762a; background:#fff3e6; border-left:3px solid #e8a23a; }
+  .section-tag.gray { color:#5b6f95; background:#eef2f9; border-left:3px solid #8aa0c8; }
+  .slider-group { margin-bottom:16px; }
+  .slider-label { display:flex; justify-content:space-between; align-items:baseline; margin-bottom:6px; }
+  .slider-label span:first-child { font-size:13px; color:#46587e; }
+  .slider-val { font-size:16px; font-weight:700; color:#2a5cb8; min-width:60px; text-align:right; }
+  input[type=range] { width:100%; height:4px; -webkit-appearance:none; background:#dde6f5; border-radius:2px; outline:none; cursor:pointer; }
+  input[type=range]::-webkit-slider-thumb { -webkit-appearance:none; width:16px; height:16px; border-radius:50%; background:#3a7ad9; cursor:pointer; box-shadow:0 0 6px #3a7ad980; }
+  .slider-hint { font-size:11px; color:#8493b3; margin-top:3px; }
+  .reset-btn { display:block; width:100%; padding:9px; background:#eef3fb; border:1px solid #c5d4ee; border-radius:8px; color:#3a6ac0; font-size:12px; cursor:pointer; margin-top:16px; transition:all .2s; letter-spacing:.05em; }
+  .reset-btn:hover { background:#dde9fb; border-color:#3a7ad9; }
+  .result-grid { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-top:4px; }
+  .result-item { background:#f7f9fd; border:1px solid #e3e9f5; border-radius:8px; padding:12px 14px; }
+  .result-label { font-size:11px; color:#7184a8; margin-bottom:4px; }
+  .result-value { font-size:20px; font-weight:700; color:#2a5cb8; }
+  .result-unit { font-size:11px; color:#7da0d8; margin-left:3px; }
+  .result-item.highlight { border-color:#b9cdee; background:#eef4fd; }
+  .result-item.good .result-value { color:#1f9d56; }
+  .result-item.warn .result-value { color:#d98a1f; }
+  .result-item.bad .result-value { color:#d8455a; }
+  .badge { display:inline-block; padding:3px 10px; border-radius:20px; font-size:12px; font-weight:600; }
+  .badge-ok { background:#e3f7ea; color:#1f9d56; border:1px solid #9bdcb6; }
+  .badge-ng { background:#fbe6e9; color:#d8455a; border:1px solid #efb0ba; }
+  .badge-warn { background:#fdf1de; color:#d98a1f; border:1px solid #f0cf9a; }
+  canvas { border-radius:8px; display:block; }
+  .canvas-row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+  .canvas-label { font-size:11px; color:#5b6f95; text-align:center; margin-bottom:6px; letter-spacing:.06em; text-transform:uppercase; }
+  .formula-box { background:#f7f9fd; border:1px solid #e3e9f5; border-radius:8px; padding:16px; font-family:'Courier New',monospace; font-size:12px; color:#46587e; line-height:2; margin-top:12px; }
+  .formula-box .var { color:#2a5cb8; }
+  .formula-box .val { color:#1f9d56; font-weight:700; }
+  .formula-box .eq { color:#d98a1f; }
+  .full-width { grid-column:1/-1; }
+  .note { font-size:11px; color:#8493b3; line-height:1.6; margin-top:10px; }
+  .part-card { background:#f7f9fd; border:1px solid #e3e9f5; border-radius:8px; padding:10px 14px; margin-bottom:10px; }
+  .part-card b { color:#2a5cb8; font-size:12px; }
+  .part-card .dims { font-size:11px; color:#7184a8; margin-top:3px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🪐 宇宙ビールジョッキ 実機パーツ毛細管シミュレーター</h1>
+  <p>ASTRAX SP | 補助金設計ツール v1.0｜STLパーツ実測値ベース｜液体：クラフトビール（γ = 0.042 N/m, θ = 35°, ρ = 1010 kg/m³）｜3Dプリンター：Bambu Lab A1（ノズル径 0.4mm）</p>
+</header>
+
+<div class="container">
+  <div class="grid2">
+
+    <div class="card">
+      <h2>パーツ寸法（実測値ベース・調整可能）</h2>
+
+      <div class="section-tag gray">① 脚パーツ（part1_leg）／リザーバーディスク（part1_reservoir_disk）</div>
+      <div class="part-card"><b>脚（6本/8本配置）</b><div class="dims">STL実測：直径 約6mm、高さバリエーション 5 / 8 / 10mm</div></div>
+      <div class="slider-group">
+        <div class="slider-label"><span>脚の高さ <i>h_leg</i></span><span class="slider-val"><span id="leg-h-val">8</span> mm</span></div>
+        <input type="range" id="leg-h" min="5" max="10" step="1" value="8" oninput="update()">
+        <div class="slider-hint">脚が高いほどリザーバー（共有空間）の容積が増える</div>
+      </div>
+      <div class="part-card"><b>リザーバーディスク</b><div class="dims">STL実測：直径 80mm、厚さ 5mm</div></div>
+      <div class="slider-group">
+        <div class="slider-label"><span>ディスク直径 <i>D_disk</i></span><span class="slider-val"><span id="disk-d-val">80</span> mm</span></div>
+        <input type="range" id="disk-d" min="60" max="100" step="2" value="80" oninput="update()">
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>ディスク厚さ <i>t_disk</i></span><span class="slider-val"><span id="disk-t-val">5</span> mm</span></div>
+        <input type="range" id="disk-t" min="3" max="10" step="0.5" value="5" oninput="update()">
+      </div>
+
+      <div class="section-tag blue">② センターコーン（part2_center_cone）── テーパー溝で下向きに送液</div>
+      <div class="part-card"><b>センターコーン</b><div class="dims">STL実測：直径 60mm、高さ 144mm</div></div>
+      <div class="slider-group">
+        <div class="slider-label"><span>溝幅 上端（広い側）<i>w_top</i></span><span class="slider-val"><span id="cone-wtop-val">2.0</span> mm</span></div>
+        <input type="range" id="cone-wtop" min="0.8" max="4" step="0.1" value="2.0" oninput="update()">
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>溝幅 下端（狭い側）<i>w_bot</i></span><span class="slider-val"><span id="cone-wbot-val">1.2</span> mm</span></div>
+        <input type="range" id="cone-wbot" min="0.4" max="2" step="0.1" value="1.2" oninput="update()">
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>溝深さ（狭い側）<i>d_bot</i></span><span class="slider-val"><span id="cone-dbot-val">3.0</span> mm</span></div>
+        <input type="range" id="cone-dbot" min="1" max="6" step="0.5" value="3.0" oninput="update()">
+        <div class="slider-hint">Concus-Finn条件の計算に使用（狭い側が支配的）</div>
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>溝数 <i>n_cone</i></span><span class="slider-val"><span id="cone-n-val">12</span> 本</span></div>
+        <input type="range" id="cone-n" min="6" max="24" step="2" value="12" oninput="update()">
+      </div>
+
+      <div class="section-tag orange">③ シェブロンフィン（part3_chevron_fins）── テーパー溝で上向きに送液 → 飲み口へ</div>
+      <div class="part-card"><b>シェブロンフィン</b><div class="dims">STL実測：直径 約79mm、高さ 160mm</div></div>
+      <div class="slider-group">
+        <div class="slider-label"><span>溝幅 下端（広い側）<i>w_wbot</i></span><span class="slider-val"><span id="fin-wbot-val">2.0</span> mm</span></div>
+        <input type="range" id="fin-wbot" min="0.8" max="4" step="0.1" value="2.0" oninput="update()">
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>溝幅 上端（狭い側・飲み口）<i>w_wtop</i></span><span class="slider-val"><span id="fin-wtop-val">1.2</span> mm</span></div>
+        <input type="range" id="fin-wtop" min="0.4" max="2" step="0.1" value="1.2" oninput="update()">
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>溝深さ（狭い側）<i>d_wtop</i></span><span class="slider-val"><span id="fin-dwtop-val">3.0</span> mm</span></div>
+        <input type="range" id="fin-dwtop" min="1" max="6" step="0.5" value="3.0" oninput="update()">
+        <div class="slider-hint">Concus-Finn条件の計算に使用（狭い側が支配的）</div>
+      </div>
+      <div class="slider-group">
+        <div class="slider-label"><span>フィン枚数 <i>n_fin</i></span><span class="slider-val"><span id="fin-n-val">16</span> 枚</span></div>
+        <input type="range" id="fin-n" min="8" max="32" step="2" value="16" oninput="update()">
+      </div>
+
+      <button class="reset-btn" onclick="reset()">↺ 実測値（初期値）に戻す</button>
+      <div class="formula-box" id="formula">計算中...</div>
+    </div>
+
+    <div class="card">
+      <h2>計算結果</h2>
+
+      <div class="section-tag gray">① リザーバー（共有空間）</div>
+      <div class="result-grid" style="margin-bottom:14px">
+        <div class="result-item">
+          <div class="result-label">リザーバー高さ（脚高さ＋ディスク厚）</div>
+          <div class="result-value" id="res-h">—</div><span class="result-unit">mm</span>
+        </div>
+        <div class="result-item">
+          <div class="result-label">リザーバー容量目安</div>
+          <div class="result-value" id="res-vol">—</div><span class="result-unit">mL</span>
+        </div>
+      </div>
+
+      <div class="section-tag blue">② センターコーン（下向き毛細管ポンプ）</div>
+      <div class="result-grid" style="margin-bottom:14px">
+        <div class="result-item">
+          <div class="result-label">上端（広）毛細管圧</div>
+          <div class="result-value" id="cone-p-wide">—</div><span class="result-unit">Pa</span>
+        </div>
+        <div class="result-item highlight">
+          <div class="result-label">下端（狭）毛細管圧</div>
+          <div class="result-value" id="cone-p-narrow">—</div><span class="result-unit">Pa</span>
+        </div>
+        <div class="result-item highlight">
+          <div class="result-label">ΔP 駆動力（下向き）</div>
+          <div class="result-value" id="cone-dp">—</div><span class="result-unit">Pa</span>
+        </div>
+        <div class="result-item">
+          <div class="result-label">等価ポンプ高さ</div>
+          <div class="result-value" id="cone-hpump">—</div><span class="result-unit">mm</span>
+        </div>
+        <div class="result-item full-width" id="cone-cf-box">
+          <div class="result-label">Concus-Finn条件（下端・狭い側）</div>
+          <div id="cone-cf-badge" style="margin:4px 0">—</div>
+          <div class="slider-hint" id="cone-cf-hint"></div>
+        </div>
+      </div>
+
+      <div class="section-tag orange">③ シェブロンフィン（上向き毛細管ポンプ → 飲み口へ）</div>
+      <div class="result-grid" style="margin-bottom:14px">
+        <div class="result-item">
+          <div class="result-label">下端（広）毛細管圧</div>
+          <div class="result-value" id="fin-p-wide">—</div><span class="result-unit">Pa</span>
+        </div>
+        <div class="result-item highlight">
+          <div class="result-label">上端（狭）毛細管圧</div>
+          <div class="result-value" id="fin-p-narrow">—</div><span class="result-unit">Pa</span>
+        </div>
+        <div class="result-item highlight">
+          <div class="result-label">ΔP 駆動力（上向き）</div>
+          <div class="result-value" id="fin-dp">—</div><span class="result-unit">Pa</span>
+        </div>
+        <div class="result-item">
+          <div class="result-label">等価ポンプ高さ</div>
+          <div class="result-value" id="fin-hpump">—</div><span class="result-unit">mm</span>
+        </div>
+        <div class="result-item full-width" id="fin-cf-box">
+          <div class="result-label">Concus-Finn条件（上端・狭い側）</div>
+          <div id="fin-cf-badge" style="margin:4px 0">—</div>
+          <div class="slider-hint" id="fin-cf-hint"></div>
+        </div>
+      </div>
+
+      <div class="section-tag gray">④ 総合判定</div>
+      <div class="result-grid">
+        <div class="result-item full-width" id="zerog-box">
+          <div class="result-label">ゼロG動作判定（ΔP＋CF条件・双方向循環）</div>
+          <div id="zerog-badge" style="margin:4px 0">—</div>
+          <div class="slider-hint" id="zerog-hint"></div>
+        </div>
+        <div class="result-item full-width" id="print-box">
+          <div class="result-label">3Dプリント実現性（Bambu Lab A1／0.4mmノズル）</div>
+          <div id="print-badge" style="margin:6px 0">—</div>
+          <div class="slider-hint" id="print-hint"></div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card full-width">
+      <h2>ビジュアライゼーション（側面・断面イメージ）</h2>
+      <div class="canvas-row">
+        <div>
+          <div class="canvas-label">組み立て断面図（脚・ディスク・コーン・フィン）</div>
+          <canvas id="canvas-side" style="width:100%;height:300px;"></canvas>
+        </div>
+        <div>
+          <div class="canvas-label">毛細管圧力プロファイル（高さ方向）</div>
+          <canvas id="canvas-graph" style="width:100%;height:300px;"></canvas>
+        </div>
+      </div>
+      <p class="note">※ センターコーンは上が広い溝・下が狭い溝のテーパー構造でビールを下のリザーバーへ送り、シェブロンフィンは下が広い溝・上が狭い溝のテーパー構造で飲み口へ送り上げます。リザーバーが両方をつなぎ、無重力下で循環を生み出します。</p>
+    </div>
+
+  </div>
+</div>
+
+<script>
+const GAMMA=0.042, THETA=35*Math.PI/180, THETA_DEG=35, RHO=1010, G=9.81;
+const NOZZLE=0.4; // Bambu Lab A1 標準ノズル径(mm)
+
+// 実測値（初期値）
+const DEF = {
+  leg_h:8, disk_d:80, disk_t:5,
+  cone_wtop:2.0, cone_wbot:1.2, cone_dbot:3.0, cone_n:12,
+  fin_wbot:2.0, fin_wtop:1.2, fin_dwtop:3.0, fin_n:16
+};
+// パーツ実測寸法（固定・参考表示用）
+const MEAS = {
+  leg_d:6, disk_d_meas:80, disk_t_meas:5,
+  cone_d:60, cone_h:144,
+  fin_d:79, fin_h:160
+};
+
+function reset(){
+  document.getElementById('leg-h').value=DEF.leg_h;
+  document.getElementById('disk-d').value=DEF.disk_d;
+  document.getElementById('disk-t').value=DEF.disk_t;
+  document.getElementById('cone-wtop').value=DEF.cone_wtop;
+  document.getElementById('cone-wbot').value=DEF.cone_wbot;
+  document.getElementById('cone-dbot').value=DEF.cone_dbot;
+  document.getElementById('cone-n').value=DEF.cone_n;
+  document.getElementById('fin-wbot').value=DEF.fin_wbot;
+  document.getElementById('fin-wtop').value=DEF.fin_wtop;
+  document.getElementById('fin-dwtop').value=DEF.fin_dwtop;
+  document.getElementById('fin-n').value=DEF.fin_n;
+  update();
+}
+
+function update(){
+  const leg_h=parseFloat(document.getElementById('leg-h').value);
+  const disk_d=parseFloat(document.getElementById('disk-d').value);
+  const disk_t=parseFloat(document.getElementById('disk-t').value);
+  const cone_wtop=parseFloat(document.getElementById('cone-wtop').value);
+  const cone_wbot=parseFloat(document.getElementById('cone-wbot').value);
+  const cone_dbot=parseFloat(document.getElementById('cone-dbot').value);
+  const cone_n=parseInt(document.getElementById('cone-n').value);
+  const fin_wbot=parseFloat(document.getElementById('fin-wbot').value);
+  const fin_wtop=parseFloat(document.getElementById('fin-wtop').value);
+  const fin_dwtop=parseFloat(document.getElementById('fin-dwtop').value);
+  const fin_n=parseInt(document.getElementById('fin-n').value);
+
+  document.getElementById('leg-h-val').textContent=leg_h.toFixed(0);
+  document.getElementById('disk-d-val').textContent=disk_d.toFixed(0);
+  document.getElementById('disk-t-val').textContent=disk_t.toFixed(1);
+  document.getElementById('cone-wtop-val').textContent=cone_wtop.toFixed(1);
+  document.getElementById('cone-wbot-val').textContent=cone_wbot.toFixed(1);
+  document.getElementById('cone-dbot-val').textContent=cone_dbot.toFixed(1);
+  document.getElementById('cone-n-val').textContent=cone_n;
+  document.getElementById('fin-wbot-val').textContent=fin_wbot.toFixed(1);
+  document.getElementById('fin-wtop-val').textContent=fin_wtop.toFixed(1);
+  document.getElementById('fin-dwtop-val').textContent=fin_dwtop.toFixed(1);
+  document.getElementById('fin-n-val').textContent=fin_n;
+
+  // ── リザーバー ──
+  const res_h = leg_h + disk_t;
+  const res_vol = Math.PI*(disk_d/2)**2 * res_h * 1e-3; // mm^3 -> mL (÷1000)
+  document.getElementById('res-h').textContent=res_h.toFixed(1);
+  document.getElementById('res-vol').textContent=res_vol.toFixed(1);
+
+  // ── センターコーン（V溝、簡略式 P=4γcosθ/w）──
+  const cone_Pw = 4*GAMMA*Math.cos(THETA)/(cone_wtop/1000);
+  const cone_Pn = 4*GAMMA*Math.cos(THETA)/(cone_wbot/1000);
+  const cone_dP = cone_Pn - cone_Pw;
+  const cone_hpump = cone_dP/(RHO*G)*1000;
+  const cone_alpha = Math.atan((cone_wbot/2)/cone_dbot)*180/Math.PI;
+  const cone_cfsum = THETA_DEG+cone_alpha;
+  const cone_cfok = cone_cfsum<90;
+  const cone_cfmargin = 90-cone_cfsum;
+
+  document.getElementById('cone-p-wide').textContent=cone_Pw.toFixed(0);
+  document.getElementById('cone-p-narrow').textContent=cone_Pn.toFixed(0);
+  document.getElementById('cone-dp').textContent=cone_dP.toFixed(0);
+  document.getElementById('cone-hpump').textContent=cone_hpump.toFixed(1);
+
+  const ccb=document.getElementById('cone-cf-badge'),cch=document.getElementById('cone-cf-hint'),ccbox=document.getElementById('cone-cf-box');
+  if(cone_cfok&&cone_cfmargin>=15){ccb.innerHTML='<span class="badge badge-ok">◎ 条件クリア（余裕あり）</span>';cch.textContent=`θ(35°)+α(${cone_alpha.toFixed(1)}°)=${cone_cfsum.toFixed(1)}° < 90° ✓ 余裕${cone_cfmargin.toFixed(1)}°`;ccbox.className='result-item full-width good';}
+  else if(cone_cfok){ccb.innerHTML='<span class="badge badge-warn">○ 条件クリア（余裕少）</span>';cch.textContent=`θ+α=${cone_cfsum.toFixed(1)}° < 90° ✓ 余裕${cone_cfmargin.toFixed(1)}°のみ`;ccbox.className='result-item full-width warn';}
+  else{ccb.innerHTML='<span class="badge badge-ng">× 条件不成立（溝を深くしてください）</span>';cch.textContent=`θ+α=${cone_cfsum.toFixed(1)}° ≥ 90° → d_botを増やしてください`;ccbox.className='result-item full-width bad';}
+
+  // ── シェブロンフィン（V溝）──
+  const fin_Pw = 4*GAMMA*Math.cos(THETA)/(fin_wbot/1000);
+  const fin_Pn = 4*GAMMA*Math.cos(THETA)/(fin_wtop/1000);
+  const fin_dP = fin_Pn - fin_Pw;
+  const fin_hpump = fin_dP/(RHO*G)*1000;
+  const fin_alpha = Math.atan((fin_wtop/2)/fin_dwtop)*180/Math.PI;
+  const fin_cfsum = THETA_DEG+fin_alpha;
+  const fin_cfok = fin_cfsum<90;
+  const fin_cfmargin = 90-fin_cfsum;
+
+  document.getElementById('fin-p-wide').textContent=fin_Pw.toFixed(0);
+  document.getElementById('fin-p-narrow').textContent=fin_Pn.toFixed(0);
+  document.getElementById('fin-dp').textContent=fin_dP.toFixed(0);
+  document.getElementById('fin-hpump').textContent=fin_hpump.toFixed(1);
+
+  const fcb=document.getElementById('fin-cf-badge'),fch=document.getElementById('fin-cf-hint'),fcbox=document.getElementById('fin-cf-box');
+  if(fin_cfok&&fin_cfmargin>=15){fcb.innerHTML='<span class="badge badge-ok">◎ 条件クリア（余裕あり）</span>';fch.textContent=`θ(35°)+α(${fin_alpha.toFixed(1)}°)=${fin_cfsum.toFixed(1)}° < 90° ✓ 余裕${fin_cfmargin.toFixed(1)}°`;fcbox.className='result-item full-width good';}
+  else if(fin_cfok){fcb.innerHTML='<span class="badge badge-warn">○ 条件クリア（余裕少）</span>';fch.textContent=`θ+α=${fin_cfsum.toFixed(1)}° < 90° ✓ 余裕${fin_cfmargin.toFixed(1)}°のみ`;fcbox.className='result-item full-width warn';}
+  else{fcb.innerHTML='<span class="badge badge-ng">× 条件不成立（溝を深くしてください）</span>';fch.textContent=`θ+α=${fin_cfsum.toFixed(1)}° ≥ 90° → d_wtopを増やしてください`;fcbox.className='result-item full-width bad';}
+
+  // ── ゼロG総合判定 ──
+  const zerog_ok = cone_dP>0 && fin_dP>0 && cone_cfok && fin_cfok;
+  const zb=document.getElementById('zerog-badge'),zh=document.getElementById('zerog-hint'),zbox=document.getElementById('zerog-box');
+  if(zerog_ok){
+    zb.innerHTML=`<span class="badge badge-ok">◎ ゼロGで循環成立（コーン↓ ${cone_dP.toFixed(0)}Pa／フィン↑ ${fin_dP.toFixed(0)}Pa）</span>`;
+    zh.textContent='無重力ではΔP>0かつCF条件OKの両テーパーが揃うと、コーンが上から下へ、フィンが下から上（飲み口）へ送り、リザーバーを介して循環します。';
+    zbox.className='result-item full-width good';
+  } else if(cone_dP<=0 || fin_dP<=0){
+    zb.innerHTML='<span class="badge badge-ng">× ΔP ≤ 0（テーパー方向を確認してください）</span>';
+    zh.textContent='狭い側の溝幅が広い側より小さくなるよう設定してください（コーン: w_bot < w_top／フィン: w_wtop < w_wbot）。';
+    zbox.className='result-item full-width bad';
+  } else {
+    zb.innerHTML='<span class="badge badge-warn">△ CF条件未成立（溝を深くしてください）</span>';
+    zh.textContent='Concus-Finn条件が成立していない箇所があり、毛細管流が自発的に始まりません。狭い側の溝深さを増やしてください。';
+    zbox.className='result-item full-width warn';
+  }
+
+  // ── 3Dプリント実現性（Bambu Lab A1 / 0.4mmノズル）──
+  const min_w = Math.min(cone_wbot, fin_wtop);
+  const pb=document.getElementById('print-badge'),ph=document.getElementById('print-hint'),pbox=document.getElementById('print-box');
+  if(min_w>=NOZZLE*3){
+    pb.innerHTML='<span class="badge badge-ok">◎ 印刷可能</span>';
+    ph.textContent=`最小溝幅 ${min_w.toFixed(1)}mm（ノズル径0.4mmの${(min_w/NOZZLE).toFixed(1)}倍）→ Bambu Lab A1で安定して印刷可能。脚（直径${MEAS.leg_d}mm）も問題なし。`;
+    pbox.className='result-item full-width good';
+  } else if(min_w>=NOZZLE*2){
+    pb.innerHTML='<span class="badge badge-warn">△ ギリギリ（テスト印刷推奨）</span>';
+    ph.textContent=`最小溝幅 ${min_w.toFixed(1)}mm（ノズル径0.4mmの${(min_w/NOZZLE).toFixed(1)}倍）→ 印刷できる可能性はあるが、壁が薄く詰まりやすい。0.2mm以下の積層ピッチ・低速印刷でテストを推奨。`;
+    pbox.className='result-item full-width warn';
+  } else {
+    pb.innerHTML='<span class="badge badge-ng">× 印刷困難</span>';
+    ph.textContent=`最小溝幅 ${min_w.toFixed(1)}mm はノズル径0.4mmの${(min_w/NOZZLE).toFixed(1)}倍しかなく、ノズルが通らずフィラメントが溝を埋めてしまう可能性が高い。溝幅を0.8mm以上にしてください。`;
+    pbox.className='result-item full-width bad';
+  }
+
+  document.getElementById('formula').innerHTML=
+    `<b style="color:#2a5cb8">【センターコーン（下向き）】</b><br>`+
+    `<span class="var">P</span>(上端 w=${cone_wtop}mm) <span class="eq">=</span> <span class="val">${cone_Pw.toFixed(0)} Pa</span>　`+
+    `<span class="var">P</span>(下端 w=${cone_wbot}mm) <span class="eq">=</span> <span class="val">${cone_Pn.toFixed(0)} Pa</span><br>`+
+    `<span class="var">ΔP</span> <span class="eq">=</span> <span class="val">${cone_dP.toFixed(0)} Pa</span>　`+
+    `CF: θ+α = 35°+${cone_alpha.toFixed(1)}° = ${cone_cfsum.toFixed(1)}° ${cone_cfok?'<span class="val">✓</span>':'<span style="color:#d8455a">✗</span>'}<br><br>`+
+    `<b style="color:#b8762a">【シェブロンフィン（上向き）】</b><br>`+
+    `<span class="var">P</span>(下端 w=${fin_wbot}mm) <span class="eq">=</span> <span class="val">${fin_Pw.toFixed(0)} Pa</span>　`+
+    `<span class="var">P</span>(上端 w=${fin_wtop}mm) <span class="eq">=</span> <span class="val">${fin_Pn.toFixed(0)} Pa</span><br>`+
+    `<span class="var">ΔP</span> <span class="eq">=</span> <span class="val">${fin_dP.toFixed(0)} Pa</span>　`+
+    `<span class="var">h_pump</span> = ΔP/(ρg) <span class="eq">=</span> <span class="val">${fin_hpump.toFixed(1)} mm</span><br>`+
+    `CF: θ+α = 35°+${fin_alpha.toFixed(1)}° = ${fin_cfsum.toFixed(1)}° ${fin_cfok?'<span class="val">✓</span>':'<span style="color:#d8455a">✗</span>'}<br><br>`+
+    `<b style="color:#5b6f95">【リザーバー】</b><br>`+
+    `<span class="var">h_res</span> = h_leg(${leg_h}) + t_disk(${disk_t}) <span class="eq">=</span> <span class="val">${res_h.toFixed(1)} mm</span>　`+
+    `<span class="var">V_res</span> = π(${(disk_d/2).toFixed(0)})² × ${res_h.toFixed(1)} <span class="eq">=</span> <span class="val">${res_vol.toFixed(1)} mL</span>`;
+
+  drawSide(leg_h,disk_d,disk_t,cone_wtop,cone_wbot,fin_wbot,fin_wtop);
+  drawGraph(cone_Pw,cone_Pn,fin_Pw,fin_Pn,res_h);
+}
+
+function drawSide(leg_h,disk_d,disk_t,cone_wtop,cone_wbot,fin_wbot,fin_wtop){
+  const cv=document.getElementById('canvas-side');
+  const W=cv.offsetWidth||500; cv.width=W; cv.height=300;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#fbfcfe'; ctx.fillRect(0,0,W,300);
+
+  const topY=20, botY=288, totalH=botY-topY;
+  const mugW=Math.min(W-60, 220);
+  const mx=(W-mugW)/2;
+
+  // マグ外壁
+  ctx.strokeStyle='#aebfdc'; ctx.lineWidth=2;
+  ctx.strokeRect(mx,topY,mugW,totalH);
+
+  // リザーバー（脚＋ディスク分の帯）
+  const resFrac=0.16;
+  const resH=totalH*resFrac;
+  const resY=botY-resH;
+  const resG=ctx.createLinearGradient(0,resY,0,botY);
+  resG.addColorStop(0,'rgba(58,122,217,0.07)');
+  resG.addColorStop(1,'rgba(58,122,217,0.28)');
+  ctx.fillStyle=resG; ctx.fillRect(mx,resY,mugW,resH);
+  ctx.fillStyle='#5b80c0'; ctx.font='10px sans-serif';
+  ctx.fillText(`共有リザーバー（脚h=${leg_h}mm + ディスクt=${disk_t}mm／直径${disk_d}mm）`,mx+6,resY+resH/2+4);
+
+  // 脚（小さい四角を3本）
+  ctx.fillStyle='#cdd9ef';
+  for(let i=0;i<3;i++){
+    const lx=mx+mugW*0.2+i*mugW*0.3;
+    ctx.fillRect(lx-4,botY-6,8,6);
+  }
+
+  // センターコーン（中央、上が広い溝→下が狭い溝で先細り）
+  const coneTopW=mugW*0.34, coneBotW=10;
+  const coneTopY=topY+10, coneBotY=resY+6;
+  const ccx=mx+mugW/2;
+  ctx.beginPath();
+  ctx.moveTo(ccx-coneTopW/2,coneTopY);
+  ctx.lineTo(ccx+coneTopW/2,coneTopY);
+  ctx.lineTo(ccx+coneBotW/2,coneBotY);
+  ctx.lineTo(ccx-coneBotW/2,coneBotY);
+  ctx.closePath();
+  const coneG=ctx.createLinearGradient(0,coneTopY,0,coneBotY);
+  coneG.addColorStop(0,`rgba(58,122,217,${(0.06+cone_norm(cone_wtop)).toFixed(2)})`);
+  coneG.addColorStop(1,`rgba(58,122,217,${(0.06+cone_norm(cone_wbot)+0.25).toFixed(2)})`);
+  ctx.fillStyle=coneG; ctx.fill();
+  ctx.strokeStyle='#3a7ad9'; ctx.lineWidth=1.5; ctx.stroke();
+  ctx.fillStyle='#2a5cb8'; ctx.font='9px sans-serif';
+  ctx.fillText(`コーン w=${cone_wtop}→${cone_wbot}mm`,mx+mugW-90,coneTopY+10);
+  drawArrow(ctx,ccx,coneTopY+18,ccx,coneBotY-6,'#3a7ad9',2,'');
+
+  // シェブロンフィン（左右の壁沿い、下が広い溝→上が狭い溝）
+  const finTopY=topY+12, finBotY=resY+4;
+  const nseg=10;
+  for(let i=0;i<=nseg;i++){
+    const t=i/nseg; // 0=top(narrow), 1=bottom(wide)
+    const y=finTopY + t*(finBotY-finTopY);
+    const w = fin_wtop + (fin_wbot-fin_wtop)*t;
+    const alpha=0.18+0.5*(w/Math.max(fin_wbot,0.1));
+    ctx.strokeStyle=`rgba(216,140,40,${Math.min(0.75,alpha).toFixed(2)})`;
+    ctx.lineWidth=0.6+t*1.2;
+    ctx.setLineDash([3,2]);
+    ctx.beginPath(); ctx.moveTo(mx+8,y); ctx.lineTo(mx+mugW*0.22,y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(mx+mugW-8,y); ctx.lineTo(mx+mugW-mugW*0.22,y); ctx.stroke();
+  }
+  ctx.setLineDash([]);
+  ctx.fillStyle='#b8762a'; ctx.font='9px sans-serif';
+  ctx.fillText(`フィン w=${fin_wbot}→${fin_wtop}mm`,mx+8,finTopY-4);
+  drawArrow(ctx,mx+mugW*0.13,finBotY-4,mx+mugW*0.13,finTopY+6,'#e8a23a',2,'');
+  drawArrow(ctx,mx+mugW-mugW*0.13,finBotY-4,mx+mugW-mugW*0.13,finTopY+6,'#e8a23a',2,'');
+
+  // 飲み口ラベル
+  ctx.fillStyle='#7184a8'; ctx.font='10px sans-serif';
+  ctx.fillText('飲み口（リム）',mx+mugW/2-30,topY-6);
+}
+function cone_norm(w){ return Math.max(0,Math.min(0.5, 1/(w+0.5))); }
+
+function drawArrow(ctx,x1,y1,x2,y2,color,lw,label){
+  const angle=Math.atan2(y2-y1,x2-x1), hl=7;
+  ctx.strokeStyle=color; ctx.lineWidth=lw; ctx.setLineDash([]);
+  ctx.beginPath(); ctx.moveTo(x1,y1); ctx.lineTo(x2,y2); ctx.stroke();
+  ctx.fillStyle=color;
+  ctx.beginPath();
+  ctx.moveTo(x2,y2);
+  ctx.lineTo(x2-hl*Math.cos(angle-Math.PI/6),y2-hl*Math.sin(angle-Math.PI/6));
+  ctx.lineTo(x2-hl*Math.cos(angle+Math.PI/6),y2-hl*Math.sin(angle+Math.PI/6));
+  ctx.closePath(); ctx.fill();
+}
+
+function drawGraph(cone_Pw,cone_Pn,fin_Pw,fin_Pn,res_h){
+  const cv=document.getElementById('canvas-graph');
+  const W=cv.offsetWidth||500; cv.width=W; cv.height=300;
+  const ctx=cv.getContext('2d');
+  ctx.fillStyle='#fbfcfe'; ctx.fillRect(0,0,W,300);
+
+  const padL=46,padR=16,padT=20,padB=34;
+  const gw=W-padL-padR, gh=300-padT-padB;
+  const maxP=Math.max(cone_Pw,cone_Pn,fin_Pw,fin_Pn,50)*1.15;
+
+  // 軸
+  ctx.strokeStyle='#cdd9ef'; ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(padL,padT); ctx.lineTo(padL,padT+gh); ctx.lineTo(padL+gw,padT+gh); ctx.stroke();
+  ctx.fillStyle='#7184a8'; ctx.font='9px sans-serif';
+  ctx.fillText('毛細管圧力 P (Pa)',padL-38,padT-4);
+
+  function py(p){ return padT+gh - (p/maxP)*gh; }
+
+  // コーン: 飲み口側(上端=広=低圧) → リザーバー側(下端=狭=高圧)
+  ctx.strokeStyle='#3a7ad9'; ctx.lineWidth=2.4; ctx.setLineDash([]);
+  ctx.beginPath();
+  ctx.moveTo(padL+gw*0.06, py(cone_Pw));
+  ctx.lineTo(padL+gw*0.40, py(cone_Pn));
+  ctx.stroke();
+  ctx.fillStyle='#3a7ad9'; ctx.font='10px sans-serif';
+  ctx.fillText('センターコーン（↓下向き）',padL+gw*0.04,py(cone_Pw)-8);
+  ctx.fillStyle='#8aa0c8'; ctx.font='8px sans-serif';
+  ctx.fillText('広い溝(低圧)',padL+gw*0.04,py(cone_Pw)+12);
+  ctx.fillText('狭い溝(高圧)',padL+gw*0.40-46,py(cone_Pn)-2);
+
+  // フィン: リザーバー側(下端=広=低圧) → 飲み口側(上端=狭=高圧)
+  ctx.strokeStyle='#e8a23a'; ctx.lineWidth=2.4;
+  ctx.beginPath();
+  ctx.moveTo(padL+gw*0.58, py(fin_Pw));
+  ctx.lineTo(padL+gw*0.94, py(fin_Pn));
+  ctx.stroke();
+  ctx.fillStyle='#b8762a'; ctx.font='10px sans-serif';
+  ctx.fillText('シェブロンフィン（↑上向き）',padL+gw*0.40,py(fin_Pn)-8);
+  ctx.fillStyle='#d8b888'; ctx.font='8px sans-serif';
+  ctx.fillText('広い溝(低圧)',padL+gw*0.55,py(fin_Pw)+12);
+  ctx.fillText('狭い溝(高圧)',padL+gw*0.94-46,py(fin_Pn)-2);
+
+  // 50Pa基準線
+  ctx.strokeStyle='rgba(120,140,180,0.4)'; ctx.setLineDash([4,3]); ctx.lineWidth=1;
+  ctx.beginPath(); ctx.moveTo(padL,py(50)); ctx.lineTo(padL+gw,py(50)); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.fillStyle='#9aabcb'; ctx.font='9px sans-serif';
+  ctx.fillText('ゼロG動作の目安: 50 Pa',padL+4,py(50)-4);
+}
+
+window.onload=update;
+window.onresize=update;
+</script>
+</body>
+</html>
